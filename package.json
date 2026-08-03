@@ -1,0 +1,9 @@
+{
+  "name": "dota2-gpm-tracker",
+  "version": "1.0.0",
+  "description": "Dota 2 Real-Time Gross GPM Tracker Desktop App & In-Game Overlay",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  }
+}

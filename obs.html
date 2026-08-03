@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dota 2 GPM Tracker — Authentic HUD OBS Overlay</title>
+    <!-- Fonts matching Dota 2 UI: Revalia / Cinzel / Rajdhani -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Rajdhani:wght@600;700;800&family=Roboto:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --dota-bg: radial-gradient(ellipse at top, #1c2430 0%, #0c1017 100%);
+            --dota-border: #4a3e28;
+            --dota-gold-dark: #8c6a27;
+            --dota-gold-light: #fbe587;
+            --dota-gold-main: #f1c40f;
+            --dota-red: #c0392b;
+            --dota-green: #2ecc71;
+            --dota-blue: #3498db;
+            --text-gold: linear-gradient(180deg, #fff7bd 0%, #f39c12 70%, #b7950b 100%);
+            --hud-radius: 6px;
+        }
+
+        /* Color Theme Options */
+        body.theme-radiant {
+            --dota-bg: radial-gradient(ellipse at top, #152b1e 0%, #08120c 100%);
+            --dota-border: #2e5938;
+            --dota-blue: #2ecc71;
+        }
+
+        body.theme-dire {
+            --dota-bg: radial-gradient(ellipse at top, #2b1517 0%, #120708 100%);
+            --dota-border: #632225;
+            --dota-blue: #e74c3c;
+        }
+
+        body.transparent-bg .dota-hud-card {
+            background: transparent !important;
+            border-color: transparent !important;
+            box-shadow: none !important;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            background: transparent !important;
+            overflow: hidden;
+            padding: 8px;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            align-items: flex-start;
+            justify-content: flex-start;
+            font-family: 'Roboto', sans-serif;
+        }
+
+        /* Authentic Dota 2 HUD Card Container */
+        .dota-hud-card {
+            position: relative;
+            width: 320px;
+            background: var(--dota-bg);
+            border: 2px solid var(--dota-border);
+            border-radius: var(--hud-radius);
+            padding: 12px 14px;
+            box-shadow: 
+                inset 0 0 15px rgba(0, 0, 0, 0.9),
+                0 10px 30px rgba(0, 0, 0, 0.9),
+                0 0 15px rgba(140, 106, 39, 0.25);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            overflow: hidden;
+            -webkit-app-region: drag;
+            cursor: move;
+        }
+
+        /* Metallic Corner Accents */
+        .dota-hud-card::before, .dota-hud-card::after {
+            content: '';
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            border: 2px solid var(--dota-gold-dark);
+            pointer-events: none;
+        }
+        .dota-hud-card::before { top: 3px; left: 3px; border-right: none; border-bottom: none; }
+        .dota-hud-card::after { bottom: 3px; right: 3px; border-left: none; border-top: none; }
+
+        /* Top Header Section */
+        .hud-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(140, 106, 39, 0.3);
+            padding-bottom: 6px;
+        }
+
+        .hero-info-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Hero Avatar Frame with Level Badge */
+        .hero-portrait-frame {
+            position: relative;
+            width: 32px;
+            height: 32px;
+            border: 2px solid var(--dota-gold-dark);
+            border-radius: 4px;
+            background: linear-gradient(135deg, #2c3e50, #1a252f);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.8), 0 0 8px rgba(241, 196, 15, 0.3);
+        }
+
+        .hero-initials {
+            font-family: 'Cinzel', serif;
+            font-size: 14px;
+            font-weight: 900;
+            color: var(--dota-gold-light);
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+        }
+
+        .hero-level-badge {
+            position: absolute;
+            bottom: -5px;
+            right: -5px;
+            width: 16px;
+            height: 16px;
+            background: #111;
+            border: 1px solid var(--dota-gold-main);
+            border-radius: 50%;
+            font-size: 9px;
+            font-weight: 900;
+            color: var(--dota-gold-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 4px rgba(0, 0, 0, 0.9);
+        }
+
+        .hero-title-box {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .hero-name {
+            font-family: 'Cinzel', serif;
+            font-size: 13px;
+            font-weight: 800;
+            color: #ffffff;
+            letter-spacing: 0.8px;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+        }
+
+        .gsi-status {
+            font-size: 9px;
+            font-weight: 700;
+            color: #7f8c8d;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .status-light {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--dota-red);
+        }
+
+        .status-light.live {
+            background: var(--dota-green);
+            box-shadow: 0 0 8px var(--dota-green);
+            animation: pulseGSI 2s infinite ease-in-out;
+        }
+
+        @keyframes pulseGSI {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Match Clock Display */
+        .hud-clock {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 15px;
+            font-weight: 800;
+            color: #ffffff;
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(140, 106, 39, 0.4);
+            padding: 2px 8px;
+            border-radius: 4px;
+            letter-spacing: 1px;
+            box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.8);
+        }
+
+        /* Main GPM Display Area */
+        .hud-body {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            margin-top: 2px;
+        }
+
+        .gpm-main-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .gpm-title {
+            font-size: 9px;
+            font-weight: 800;
+            color: #95a5a6;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+        }
+
+        .gpm-gold-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .gold-coin-icon {
+            width: 28px;
+            height: 28px;
+            background: radial-gradient(circle at 30% 30%, #ffeaa7, #fdcb6e 60%, #d35400 100%);
+            border: 2px solid #f39c12;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            box-shadow: 0 0 10px rgba(243, 156, 18, 0.5), inset 0 1px 2px rgba(255, 255, 255, 0.8);
+        }
+
+        .gpm-number {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 44px;
+            font-weight: 800;
+            background: var(--text-gold);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.9));
+            line-height: 0.95;
+            letter-spacing: -0.5px;
+        }
+
+        .gpm-unit-label {
+            font-family: 'Cinzel', serif;
+            font-size: 10px;
+            font-weight: 800;
+            color: var(--dota-gold-main);
+            margin-bottom: 4px;
+        }
+
+        .gold-rate-group {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 2px;
+        }
+
+        .rate-number {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--dota-green);
+            text-shadow: 0 1px 3px rgba(0,0,0,0.9), 0 0 8px rgba(46, 204, 113, 0.4);
+        }
+
+        .rate-sublabel {
+            font-size: 8px;
+            color: #7f8c8d;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        /* Dota 2 XP/HP Segmented Progress Bar */
+        .hud-progress-container {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            margin-top: 2px;
+        }
+
+        .progress-label-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 9px;
+            font-weight: 800;
+            color: #bdc3c7;
+        }
+
+        .progress-bar-track {
+            position: relative;
+            width: 100%;
+            height: 8px;
+            background: #090c10;
+            border: 1px solid rgba(140, 106, 39, 0.5);
+            border-radius: 3px;
+            overflow: hidden;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.9);
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #27ae60, #f1c40f);
+            box-shadow: 0 0 8px rgba(241, 196, 15, 0.6);
+            transition: width 0.4s ease;
+        }
+
+        /* Notches Overlay for Dota 2 HP/XP look */
+        .progress-notches {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: repeating-linear-gradient(
+                90deg,
+                transparent,
+                transparent 19%,
+                rgba(0, 0, 0, 0.5) 20%
+            );
+            pointer-events: none;
+        }
+
+        /* RAMPAGE OVERDRIVE MODE */
+        .dota-hud-card.rampage {
+            border-color: #f1c40f;
+            box-shadow: 
+                inset 0 0 20px rgba(241, 196, 15, 0.4),
+                0 0 30px rgba(243, 156, 18, 0.6);
+        }
+
+        .dota-hud-card.rampage .progress-bar-fill {
+            background: linear-gradient(90deg, #e67e22, #f1c40f, #ffffff);
+            animation: flameShimmer 1.2s infinite linear;
+        }
+
+        @keyframes flameShimmer {
+            0% { filter: brightness(1); }
+            50% { filter: brightness(1.35); }
+            100% { filter: brightness(1); }
+        }
+
+        /* Footer Badge Section */
+        .hud-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid rgba(140, 106, 39, 0.25);
+            padding-top: 4px;
+        }
+
+        .record-badge {
+            font-size: 10px;
+            font-weight: 800;
+            padding: 3px 8px;
+            border-radius: 3px;
+            background: rgba(140, 106, 39, 0.2);
+            border: 1px solid var(--dota-gold-dark);
+            color: var(--dota-gold-main);
+            letter-spacing: 0.5px;
+        }
+
+        .record-badge.ahead {
+            background: rgba(46, 204, 113, 0.2);
+            border-color: var(--dota-green);
+            color: var(--dota-green);
+            box-shadow: 0 0 10px rgba(46, 204, 113, 0.3);
+        }
+
+        .networth-text {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 12px;
+            font-weight: 700;
+            color: #bdc3c7;
+        }
+
+        /* LAYOUT PRESETS */
+        body.layout-compact {
+            padding: 0 !important;
+        }
+
+        body.layout-compact .dota-hud-card {
+            width: 375px;
+            height: 60px;
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 12px;
+            gap: 8px;
+            border-radius: 4px;
+        }
+
+        body.layout-compact .hud-header {
+            border-bottom: none;
+            padding-bottom: 0;
+            gap: 8px;
+        }
+
+        body.layout-compact .gpm-number {
+            font-size: 32px;
+        }
+
+        body.layout-compact .gold-coin-icon {
+            width: 22px;
+            height: 22px;
+            font-size: 12px;
+        }
+
+        body.layout-compact .hud-body {
+            margin-top: 0;
+            gap: 8px;
+        }
+
+        body.layout-compact .hud-progress-container { display: none; }
+        body.layout-compact .hud-footer { display: none; }
+
+        body.layout-minimal .dota-hud-card {
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            padding: 0;
+            width: auto;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="dota-hud-card" id="hudCard">
+        <!-- Top Bar Header -->
+        <div class="hud-header">
+            <div class="hero-info-group">
+                <div class="hero-portrait-frame">
+                    <span class="hero-initials" id="heroInitials">NS</span>
+                    <div class="hero-level-badge" id="heroLevel">25</div>
+                </div>
+                <div class="hero-title-box">
+                    <div class="hero-name" id="heroName">Naga Siren</div>
+                    <div class="gsi-status">
+                        <span class="status-light" id="statusLight"></span>
+                        <span id="gsiText">Dota 2 GSI</span>
+                    </div>
+                </div>
+            </div>
+            <div class="hud-clock" id="matchClock">00:00</div>
+        </div>
+
+        <!-- Body Section: Main GPM -->
+        <div class="hud-body">
+            <div class="gpm-main-group">
+                <div class="gpm-title">Валовой GPM</div>
+                <div class="gpm-gold-row">
+                    <div class="gold-coin-icon">🪙</div>
+                    <div class="gpm-number" id="gpmGrossVal">0</div>
+                    <div class="gpm-unit-label">GPM</div>
+                </div>
+            </div>
+            <div class="gold-rate-group">
+                <div class="rate-number" id="goldRateVal">+0.0/с</div>
+                <div class="rate-sublabel">Темп Голды</div>
+            </div>
+        </div>
+
+        <!-- XP/HP Style Progress Bar -->
+        <div class="hud-progress-container">
+            <div class="progress-label-row">
+                <span>Цель Рекорда: <b id="targetGpmVal" style="color: var(--dota-gold-main);">2154</b> GPM</span>
+                <span id="progressPctText" style="color: var(--dota-gold-main);">0%</span>
+            </div>
+            <div class="progress-bar-track">
+                <div class="progress-bar-fill" id="progressFill"></div>
+                <div class="progress-notches"></div>
+            </div>
+        </div>
+
+        <!-- Footer Bar -->
+        <div class="hud-footer">
+            <div class="record-badge" id="recordBadge">🎯 2154 GPM</div>
+            <div class="networth-text" id="netWorthVal">NW: 0</div>
+        </div>
+    </div>
+
+    <script>
+        // Parse URL options
+        const urlParams = new URLSearchParams(window.location.search);
+        const paramTheme = urlParams.get('theme') || 'dota';
+        const paramLayout = urlParams.get('layout') || 'card';
+        const paramTransparent = urlParams.get('transparent') === '1' || urlParams.get('transparent') === 'true';
+        const paramCustomRecord = parseInt(urlParams.get('record')) || null;
+
+        if (paramTheme) document.body.classList.add(`theme-${paramTheme.toLowerCase()}`);
+        if (paramLayout) document.body.classList.add(`layout-${paramLayout.toLowerCase()}`);
+        if (paramTransparent) document.body.classList.add('transparent-bg');
+
+        let latestState = null;
+        let lastReceivedTime = 0;
+
+        function formatTime(seconds) {
+            const absSec = Math.abs(Math.floor(seconds));
+            const mins = Math.floor(absSec / 60);
+            const secs = absSec % 60;
+            const sign = seconds < 0 ? '-' : '';
+            return `${sign}${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        // Fast 50ms smooth UI loop
+        setInterval(() => {
+            if (!latestState) return;
+
+            const isPaused = latestState.isPaused || latestState.gameRulesState === 'DOTA_GAMERULES_STATE_PAUSED';
+            let liveClockSec = latestState.clockTime || 0;
+            
+            // Only extrapolate time if game is live, connected and clock > 0
+            if (latestState.connected && !isPaused && liveClockSec > 0 && lastReceivedTime > 0) {
+                const elapsedSec = (Date.now() - lastReceivedTime) / 1000;
+                liveClockSec += elapsedSec;
+            }
+
+            // Use official engine GPM if available, otherwise compute smoothly
+            let liveGrossGPM = latestState.gpmGross || 0;
+            if (!latestState.gpmGross && liveClockSec > 0) {
+                const liveMins = Math.max(1.0, liveClockSec / 60);
+                liveGrossGPM = Math.round((latestState.grossGold || 0) / liveMins);
+            }
+
+            document.getElementById('gpmGrossVal').innerText = liveGrossGPM.toLocaleString();
+            document.getElementById('matchClock').innerText = formatTime(liveClockSec);
+
+            const targetGPM = paramCustomRecord || latestState.personalRecordGPM || 2154;
+            document.getElementById('targetGpmVal').innerText = targetGPM;
+
+            const diff = liveGrossGPM - targetGPM;
+            const badge = document.getElementById('recordBadge');
+            const card = document.getElementById('hudCard');
+            const progressFill = document.getElementById('progressFill');
+            const progressPctText = document.getElementById('progressPctText');
+
+            const pct = Math.min(100, Math.max(0, Math.round((liveGrossGPM / targetGPM) * 100)));
+            progressFill.style.width = `${pct}%`;
+            progressPctText.innerText = `${pct}%`;
+
+            if (diff >= 0) {
+                badge.className = 'record-badge ahead';
+                badge.innerText = `🔥 +${diff} GOLD RAMPAGE!`;
+                card.classList.add('rampage');
+            } else {
+                badge.className = 'record-badge';
+                badge.innerText = `🎯 ${diff} к рекорду`;
+                card.classList.remove('rampage');
+            }
+
+            // Update status indicator & pause label
+            const light = document.getElementById('statusLight');
+            const gsiText = document.getElementById('gsiText');
+            if (!latestState.connected) {
+                light.className = 'status-light';
+                if (gsiText) gsiText.innerText = 'ОФЛАЙН';
+            } else if (isPaused) {
+                light.className = 'status-light paused';
+                if (gsiText) gsiText.innerText = '⏸️ ПАУЗА';
+            } else {
+                light.className = 'status-light live';
+                if (gsiText) gsiText.innerText = 'DOTA 2 LIVE';
+            }
+        }, 50);
+
+        function updateUI(state) {
+            latestState = state;
+            lastReceivedTime = Date.now();
+
+            if (state.heroNameLocalized) {
+                document.getElementById('heroName').innerText = state.heroNameLocalized;
+                const initials = state.heroNameLocalized.split(' ').map(w => w[0]).join('').substring(0, 2);
+                document.getElementById('heroInitials').innerText = initials || 'NS';
+            }
+            if (state.heroLevel) {
+                document.getElementById('heroLevel').innerText = state.heroLevel;
+            }
+
+            const isPaused = state.isPaused || state.gameRulesState === 'DOTA_GAMERULES_STATE_PAUSED';
+            const rate = isPaused ? 0 : (state.goldPerSecCurrent || 0);
+            document.getElementById('goldRateVal').innerText = `+${rate.toFixed(1)}/с`;
+            document.getElementById('netWorthVal').innerText = `NW: ${(state.netWorth || 0).toLocaleString()}`;
+        }
+
+        function initSSE() {
+            const evtSource = new EventSource('/events');
+            evtSource.onmessage = function(e) {
+                try {
+                    const state = JSON.parse(e.data);
+                    updateUI(state);
+                } catch (err) {}
+            };
+            evtSource.onerror = function() {
+                if (!latestState) updateDemoState();
+            };
+        }
+
+        function updateDemoState() {
+            updateUI({
+                connected: true,
+                clockTime: 1245,
+                isPaused: false,
+                grossGold: 48500,
+                netWorth: 34200,
+                personalRecordGPM: 2154,
+                goldPerSecCurrent: 38.5,
+                heroNameLocalized: 'Naga Siren',
+                heroLevel: 25
+            });
+        }
+
+        window.onload = function() {
+            initSSE();
+            setTimeout(() => {
+                if (!latestState) updateDemoState();
+            }, 1000);
+        };
+    </script>
+</body>
+</html>

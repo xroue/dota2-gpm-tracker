@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dota 2 Real-Time Gross GPM Tracker — Naga Siren Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800;900&family=Cinzel:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #07090e;
+            --card-bg: rgba(14, 18, 26, 0.88);
+            --gold-primary: #f5c518;
+            --gold-light: #fff2a3;
+            --gold-glow: rgba(245, 197, 24, 0.45);
+            --naga-blue: #00d2ff;
+            --naga-glow: rgba(0, 210, 255, 0.35);
+            --text-main: #f0f4f8;
+            --text-muted: #8b9bb4;
+            --border-gold: rgba(245, 197, 24, 0.3);
+            --accent-green: #2ed573;
+            --accent-red: #ff4757;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            background-image: 
+                radial-gradient(circle at 10% 15%, rgba(0, 210, 255, 0.12) 0%, transparent 40%),
+                radial-gradient(circle at 90% 85%, rgba(245, 197, 24, 0.12) 0%, transparent 40%),
+                linear-gradient(180deg, rgba(7, 9, 14, 0.7) 0%, rgba(7, 9, 14, 0.95) 100%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 25px;
+            transition: all 0.3s ease;
+        }
+
+        .main-container {
+            width: 100%;
+            max-width: 980px;
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-gold);
+            border-radius: 24px;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.7), 0 0 35px var(--naga-glow);
+            padding: 32px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            position: relative;
+        }
+
+        /* Top Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            padding-bottom: 20px;
+        }
+
+        .brand-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .hero-avatar {
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--naga-blue), var(--gold-primary));
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 28px;
+            box-shadow: 0 0 18px var(--naga-glow);
+        }
+
+        .title-group h1 {
+            font-family: 'Cinzel', serif;
+            font-size: 24px;
+            letter-spacing: 1.5px;
+            background: linear-gradient(135deg, #ffffff 20%, var(--gold-primary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+        }
+
+        .title-group p {
+            font-size: 13px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .status-badge.live {
+            background: rgba(46, 213, 115, 0.15);
+            color: var(--accent-green);
+            border: 1px solid var(--accent-green);
+        }
+
+        .status-badge.offline {
+            background: rgba(255, 71, 87, 0.15);
+            color: var(--accent-red);
+            border: 1px solid var(--accent-red);
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.4; transform: scale(0.9); }
+            50% { opacity: 1; transform: scale(1.2); }
+            100% { opacity: 0.4; transform: scale(0.9); }
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn-obs {
+            background: rgba(245, 197, 24, 0.12);
+            border: 1px solid var(--gold-primary);
+            color: var(--gold-primary);
+            padding: 8px 16px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-obs:hover {
+            background: var(--gold-primary);
+            color: #000;
+            box-shadow: 0 0 20px var(--gold-glow);
+        }
+
+        /* Hero & Match Banner */
+        .match-banner {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 16px;
+            padding: 16px 20px;
+        }
+
+        .banner-stat {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .banner-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .banner-val {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        /* Main GPM Display Grid */
+        .gpm-grid {
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 24px;
+        }
+
+        @media (max-width: 820px) {
+            .gpm-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.025);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 20px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-title {
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--gold-primary);
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Hero Gross GPM Highlight Display */
+        .hero-gpm-box {
+            background: linear-gradient(135deg, rgba(245, 197, 24, 0.12) 0%, rgba(0, 210, 255, 0.08) 100%);
+            border: 2px solid var(--gold-primary);
+            border-radius: 20px;
+            padding: 28px 20px;
+            text-align: center;
+            position: relative;
+            box-shadow: inset 0 0 25px rgba(245, 197, 24, 0.1), 0 0 25px var(--gold-glow);
+        }
+
+        .gross-title {
+            font-size: 13px;
+            color: var(--gold-light);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 700;
+        }
+
+        .gross-gpm-val {
+            font-size: 68px;
+            font-weight: 900;
+            color: var(--gold-primary);
+            text-shadow: 0 0 30px var(--gold-glow);
+            line-height: 1;
+            margin: 12px 0 8px 0;
+            letter-spacing: -1px;
+        }
+
+        .gross-subtext {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .record-badge {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 6px 18px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+        }
+
+        .record-badge.ahead {
+            background: rgba(46, 213, 115, 0.2);
+            color: var(--accent-green);
+            border: 1px solid var(--accent-green);
+        }
+
+        .record-badge.behind {
+            background: rgba(245, 197, 24, 0.2);
+            color: var(--gold-primary);
+            border: 1px solid var(--gold-primary);
+        }
+
+        /* Secondary Stats Grid */
+        .stats-subgrid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        .substat-box {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .substat-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .substat-val {
+            font-size: 22px;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        /* Checkpoint Pace Table */
+        .checkpoint-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .checkpoint-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.4);
+            padding: 12px 16px;
+            border-radius: 12px;
+            border-left: 4px solid var(--naga-blue);
+            transition: 0.2s;
+        }
+
+        .checkpoint-row.active {
+            border-left-color: var(--naga-blue);
+            background: rgba(0, 210, 255, 0.1);
+            box-shadow: 0 0 12px var(--naga-glow);
+        }
+
+        .checkpoint-row.passed-success {
+            border-left-color: var(--accent-green);
+            background: rgba(46, 213, 115, 0.1);
+        }
+
+        .checkpoint-row.passed-fail {
+            border-left-color: var(--accent-red);
+            background: rgba(255, 71, 87, 0.1);
+        }
+
+        .checkpoint-row.record-goal {
+            border-left-color: var(--gold-primary);
+            background: rgba(245, 197, 24, 0.12);
+            box-shadow: 0 0 15px var(--gold-glow);
+        }
+
+        .cp-badge {
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-muted);
+            margin-top: 3px;
+            display: inline-block;
+        }
+
+        .passed-success .cp-badge {
+            background: rgba(46, 213, 115, 0.2);
+            color: var(--accent-green);
+        }
+
+        .passed-fail .cp-badge {
+            background: rgba(255, 71, 87, 0.2);
+            color: var(--accent-red);
+        }
+
+        .active .cp-badge {
+            background: rgba(0, 210, 255, 0.25);
+            color: var(--naga-blue);
+        }
+
+        .record-goal .cp-badge {
+            background: rgba(245, 197, 24, 0.25);
+            color: var(--gold-primary);
+        }
+
+        .cp-time {
+            font-weight: 800;
+            font-size: 14px;
+            color: #fff;
+        }
+
+        .cp-gold {
+            font-weight: 800;
+            font-size: 14px;
+            color: var(--gold-primary);
+        }
+
+        .cp-gpm {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        /* Manual Controls Bar */
+        .controls-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 16px;
+            padding: 14px 20px;
+        }
+
+        .sim-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .sim-btn:hover {
+            background: var(--naga-blue);
+            color: #000;
+        }
+
+        /* OBS OVERLAY MODE STYLES */
+        body.obs-mode {
+            background: transparent !important;
+            padding: 0 !important;
+            min-height: auto !important;
+        }
+
+        body.obs-mode .main-container {
+            background: rgba(7, 9, 14, 0.9) !important;
+            border: 2px solid var(--gold-primary) !important;
+            max-width: 340px !important;
+            padding: 18px !important;
+            border-radius: 16px !important;
+            box-shadow: 0 0 30px var(--gold-glow) !important;
+        }
+
+        body.obs-mode .hide-obs {
+            display: none !important;
+        }
+
+        body.obs-mode .gpm-grid {
+            grid-template-columns: 1fr !important;
+        }
+
+        body.obs-mode .gross-gpm-val {
+            font-size: 56px !important;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="main-container" id="mainContainer">
+        <!-- Top Header -->
+        <div class="header">
+            <div class="brand-info">
+                <div class="hero-avatar">🔱</div>
+                <div class="title-group">
+                    <h1>Real-Time Gross GPM</h1>
+                    <p>
+                        <span>Dota 2 GSI Live Tracker</span>
+                        <span class="status-badge offline" id="statusBadge">
+                            <span class="pulse-dot"></span>
+                            <span id="statusText">Поиск Dota 2...</span>
+                        </span>
+                    </p>
+                </div>
+            </div>
+            <div class="header-actions" style="display: flex; gap: 8px;">
+                <button class="btn-obs" onclick="openFloatingWidget()" style="background: rgba(0, 210, 255, 0.15); border-color: var(--naga-blue); color: var(--naga-blue);">
+                    🖥️ Экранный Оверлей (Поверх игры)
+                </button>
+                <button class="btn-obs" onclick="toggleOBSMode()" id="obsBtn">📺 OBS Overlay Mode</button>
+            </div>
+        </div>
+
+        <!-- Banner Info -->
+        <div class="match-banner">
+            <div class="banner-stat">
+                <div class="banner-label">Герой</div>
+                <div class="banner-val" id="heroName" style="color: var(--naga-blue);">Naga Siren</div>
+            </div>
+            <div class="banner-stat">
+                <div class="banner-label">Время Матча</div>
+                <div class="banner-val" id="matchTime">00:00</div>
+            </div>
+            <div class="banner-stat">
+                <div class="banner-label">Темп Прироста</div>
+                <div class="banner-val" id="goldRate" style="color: var(--accent-green);">+0.0 🪙/с</div>
+            </div>
+            <div class="banner-stat">
+                <div class="banner-label">Рекорд GPM</div>
+                <div class="banner-val" id="recordTargetVal" onclick="promptSetRecord()" style="color: var(--gold-primary); cursor: pointer;" title="Нажмите, чтобы изменить рекорд">2 413 GPM ✏️</div>
+            </div>
+        </div>
+
+        <!-- Main Grid -->
+        <div class="gpm-grid">
+            <!-- Left Side: Gross GPM Display -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">💰 ВАЛОВОЙ GPM (ВСЯ ПРИБАВЛЕННАЯ ГОЛДА)</div>
+                </div>
+
+                <div class="hero-gpm-box">
+                    <div class="gross-title">Текущий Gross GPM</div>
+                    <div class="gross-gpm-val" id="gpmGrossVal">0</div>
+                    <div class="gross-subtext">Считает только прибавку голды (без учета покупок и смертей)</div>
+                    <div class="record-badge behind" id="recordDiffBadge">🎯 Цель: 2413 GPM</div>
+                </div>
+
+                <div class="stats-subgrid">
+                    <div class="substat-box">
+                        <div class="substat-label">Накоплено Валовой Голды</div>
+                        <div class="substat-val" id="totalGrossGold" style="color: var(--gold-primary);">0 🪙</div>
+                    </div>
+                    <div class="substat-box">
+                        <div class="substat-label">Игровой Net Worth GPM</div>
+                        <div class="substat-val" id="gpmNetVal">0 GPM</div>
+                    </div>
+                    <div class="substat-box">
+                        <div class="substat-label">Текущий Net Worth</div>
+                        <div class="substat-val" id="currentNetWorth">0 🪙</div>
+                    </div>
+                    <div class="substat-box">
+                        <div class="substat-label">Требуемая Голда/Сек</div>
+                        <div class="substat-val" id="targetGoldPerSec" style="color: var(--naga-blue);">+35.9 🪙/с</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Side: Extended Dynamic Checkpoints (10m to 120m) -->
+            <div class="card hide-obs">
+                <div class="card-header">
+                    <div class="card-title" id="cpCardTitle">🎯 Чекпоинты каждые 10 мин (до 120:00)</div>
+                    <button class="sim-btn" onclick="promptSetRecord()" style="padding: 4px 10px; font-size: 12px; border-color: var(--gold-primary); color: var(--gold-primary);">✏️ Изменить Рекорд</button>
+                </div>
+
+                <div class="checkpoint-list" id="checkpointList" style="max-height: 480px; overflow-y: auto; padding-right: 4px; display: flex; flex-direction: column; gap: 8px;">
+                    <!-- Dynamically rendered via renderCheckpoints() -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Controls Bar -->
+        <div class="controls-card hide-obs">
+            <div style="font-size: 13px; color: var(--text-muted);">
+                ⚙️ <b>Панель симуляции</b> (если Dota 2 не запущена):
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button class="sim-btn" onclick="simulateAdd(1000, 60)">+1000 🪙 (1 мин)</button>
+                <button class="sim-btn" onclick="simulateAdd(5000, 300)">+5000 🪙 (5 мин)</button>
+                <button class="sim-btn" onclick="simulateAdd(25000, 600)">+25k 🪙 (10 мин)</button>
+                <button class="sim-btn" style="background: rgba(255,71,87,0.2); color: var(--accent-red);" onclick="resetTracker()">🔄 Сброс</button>
+            </div>
+        </div>
+
+        <!-- OBS Studio Presets & Themes Card -->
+        <div class="card hide-obs">
+            <div class="card-header">
+                <div class="card-title">🎨 Настройка и Выбор Стилей Виджета (OBS / Экранный Оверлей)</div>
+            </div>
+            <div style="font-size: 13px; color: var(--text-muted); margin-top: 6px;">
+                Кликните по любому стилю ниже, чтобы открыть его в браузерном окне или скопировать ссылку для OBS:
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 12px;">
+                <a href="/obs.html?theme=dota&layout=compact" target="_blank" class="sim-btn" style="text-decoration: none; text-align: center; border-color: var(--gold-primary); color: var(--gold-primary);">
+                    🗡️ Dota 2 Authentic HUD (Игровой стиль)
+                </a>
+                <a href="/obs.html?theme=naga&layout=compact" target="_blank" class="sim-btn" style="text-decoration: none; text-align: center; border-color: var(--naga-blue); color: var(--naga-blue);">
+                    🌊 Naga Siren Style (Циановый неоновый)
+                </a>
+                <a href="/obs.html?theme=radiant&layout=compact" target="_blank" class="sim-btn" style="text-decoration: none; text-align: center; border-color: var(--accent-green); color: var(--accent-green);">
+                    🌿 Radiant Style (Изумрудный)
+                </a>
+                <a href="/obs.html?theme=dire&layout=compact" target="_blank" class="sim-btn" style="text-decoration: none; text-align: center; border-color: var(--accent-red); color: var(--accent-red);">
+                    🔥 Dire Style (Багрово-красный)
+                </a>
+                <a href="/obs.html?theme=gold&layout=compact" target="_blank" class="sim-btn" style="text-decoration: none; text-align: center; border-color: var(--gold-primary); color: #ffd700;">
+                    👑 Luxury Gold Style (Чисто золотой)
+                </a>
+                <a href="/obs.html?layout=minimal" target="_blank" class="sim-btn" style="text-decoration: none; text-align: center;">
+                    👻 Minimalist (Текст без фона)
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let latestState = null;
+        let lastReceivedTime = 0;
+
+        function formatTime(seconds) {
+            const absSec = Math.abs(Math.floor(seconds));
+            const mins = Math.floor(absSec / 60);
+            const secs = absSec % 60;
+            const sign = seconds < 0 ? '-' : '';
+            return `${sign}${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        const CHECKPOINT_CONFIG = [
+            { min: 10, ratio: 0.17, title: "10:00 Мин (Лайнинг / CS)" },
+            { min: 20, ratio: 0.35, title: "20:00 Мин (Manta / Старт Фарма)" },
+            { min: 30, ratio: 0.55, title: "30:00 Мин (Сплит-фарм Иллюзий)" },
+            { min: 40, ratio: 0.72, title: "40:00 Мин (Зачистка Карты)" },
+            { min: 50, ratio: 0.82, title: "50:00 Мин (Лейт-прессинг / Осада)" },
+            { min: 60, ratio: 0.88, title: "60:00 Мин (Т5 Нейтралки)" },
+            { min: 70, ratio: 0.93, title: "70:00 Мин (Гипер-лейт Стак)" },
+            { min: 80, ratio: 0.96, title: "80:00 Мин (Ультра-лейт 6 Слот)" },
+            { min: 86, ratio: 1.00, title: "86:00 Мин (👑 ВАШ ЛИЧНЫЙ РЕКОРД)", isRecord: true },
+            { min: 90, ratio: 1.00, title: "90:00 Мин (Марафон 90м)" },
+            { min: 100, ratio: 1.00, title: "100:00 Мин (100 Минут Легенды)" },
+            { min: 110, ratio: 1.00, title: "110:00 Мин (110 Минут Марафона)" },
+            { min: 120, ratio: 1.00, title: "120:00 Мин (🔥 120 МИНУТ МАКСИМУМ)" }
+        ];
+
+        function promptSetRecord() {
+            const curRecord = latestState ? (latestState.personalRecordGPM || 2413) : 2413;
+            const input = prompt("Введите ваш новый целевой рекорд GPM:", curRecord);
+            if (input) {
+                const val = parseInt(input);
+                if (!isNaN(val) && val > 0) {
+                    fetch('/api/set_record', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ record: val })
+                    }).then(() => alert(`Рекорд ${val} GPM успешно зафиксирован и сохранен в record.json!`));
+                }
+            }
+        }
+
+        function renderCheckpoints() {
+            const targetGPM = latestState ? (latestState.personalRecordGPM || 2413) : 2413;
+            const curGrossGold = latestState ? (latestState.grossGold || 0) : 0;
+            const liveClockSec = latestState ? (latestState.clockTime || 0) : 0;
+            const liveMins = liveClockSec / 60;
+            const listContainer = document.getElementById('checkpointList');
+
+            if (listContainer) {
+                let html = '';
+                CHECKPOINT_CONFIG.forEach((cp, idx) => {
+                    const targetGold = Math.round(targetGPM * cp.min * cp.ratio);
+                    const targetSubGpm = Math.round(targetGold / cp.min);
+                    let rowClass = 'checkpoint-row';
+                    let badgeText = '⏳ Ожидание';
+                    
+                    if (cp.isRecord || cp.min === 120) rowClass += ' record-goal';
+
+                    if (liveMins >= cp.min) {
+                        if (curGrossGold >= targetGold) {
+                            rowClass += ' passed-success';
+                            badgeText = `✅ Выполнено (${curGrossGold.toLocaleString()} 🪙)`;
+                        } else {
+                            rowClass += ' passed-fail';
+                            const diffGold = targetGold - curGrossGold;
+                            badgeText = `❌ -${diffGold.toLocaleString()} 🪙`;
+                        }
+                    } else {
+                        const isNext = (idx === 0 && liveMins < CHECKPOINT_CONFIG[0].min) || (idx > 0 && liveMins >= CHECKPOINT_CONFIG[idx-1].min && liveMins < cp.min);
+                        if (isNext) {
+                            rowClass += ' active';
+                            badgeText = cp.isRecord ? '👑 ТАРГЕТ РЕКОРДА (86м)' : '🎯 Текущий чекпоинт';
+                        }
+                    }
+
+                    html += `
+                        <div class="${rowClass}">
+                            <div>
+                                <div class="cp-time">${cp.title}</div>
+                                <div class="cp-gpm">Цель: ~${targetSubGpm.toLocaleString()} GPM</div>
+                                <div class="cp-badge">${badgeText}</div>
+                            </div>
+                            <div class="cp-gold">${targetGold.toLocaleString()} 🪙</div>
+                        </div>
+                    `;
+                });
+                listContainer.innerHTML = html;
+            }
+        }
+
+        // Render checkpoints immediately on script parse
+        renderCheckpoints();
+
+        // Fast Render Loop running 20 FPS (every 50ms) for smooth real-time GPM tracking
+        setInterval(() => {
+            renderCheckpoints();
+            if (!latestState) return;
+
+            const isPaused = latestState.isPaused || latestState.gameRulesState === 'DOTA_GAMERULES_STATE_PAUSED';
+            let liveClockSec = latestState.clockTime || 0;
+            
+            if (latestState.connected && !isPaused && liveClockSec > 0 && lastReceivedTime > 0) {
+                const elapsedSec = (Date.now() - lastReceivedTime) / 1000;
+                liveClockSec += elapsedSec;
+            }
+
+            let liveGrossGPM = latestState.gpmGross || 0;
+            let liveNetGPM = latestState.gpmNet || 0;
+            if (!latestState.gpmGross && liveClockSec > 0) {
+                const liveMins = liveClockSec / 60;
+                const effectiveMins = Math.max(1.0, liveMins);
+                liveGrossGPM = Math.round((latestState.grossGold || 0) / effectiveMins);
+                liveNetGPM = Math.round((latestState.netWorth || 0) / effectiveMins);
+            }
+
+            // Update GPM displays instantly
+            document.getElementById('gpmGrossVal').innerText = liveGrossGPM.toLocaleString();
+            document.getElementById('gpmNetVal').innerText = `${liveNetGPM.toLocaleString()} GPM`;
+            document.getElementById('matchTime').innerText = formatTime(liveClockSec);
+
+            // Target diff
+            const targetGPM = latestState.personalRecordGPM || 2413;
+            const diff = liveGrossGPM - targetGPM;
+            const diffBadge = document.getElementById('recordDiffBadge');
+            if (diff >= 0) {
+                diffBadge.className = 'record-badge ahead';
+                diffBadge.innerText = `🔥 +${diff} GPM ВЫШЕ РЕКОРДА (${targetGPM})!`;
+            } else {
+                diffBadge.className = 'record-badge behind';
+                diffBadge.innerText = `🎯 ${diff} GPM до рекорда (${targetGPM})`;
+            }
+        }, 50);
+
+        function updateUI(state) {
+            latestState = state;
+            lastReceivedTime = Date.now();
+
+            const badge = document.getElementById('statusBadge');
+            const statusText = document.getElementById('statusText');
+            if (state.connected) {
+                badge.className = 'status-badge live';
+                statusText.innerText = 'DOTA 2 ПОДКЛЮЧЕНА';
+            } else {
+                badge.className = 'status-badge offline';
+                statusText.innerText = 'Ожидание Dota 2...';
+            }
+
+            document.getElementById('heroName').innerText = state.heroNameLocalized || 'Naga Siren';
+            document.getElementById('goldRate').innerText = `+${(state.goldPerSecCurrent || 0).toFixed(1)} 🪙/с`;
+            document.getElementById('recordTargetVal').innerText = `${(state.personalRecordGPM || 2413).toLocaleString()} GPM`;
+
+            document.getElementById('totalGrossGold').innerText = `${(state.grossGold || 0).toLocaleString()} 🪙`;
+            document.getElementById('currentNetWorth').innerText = `${(state.netWorth || 0).toLocaleString()} 🪙`;
+
+            const targetGPM = state.personalRecordGPM || 2413;
+            const targetGoldPerSec = (targetGPM / 60).toFixed(1);
+            document.getElementById('targetGoldPerSec').innerText = `+${targetGoldPerSec} 🪙/с`;
+        }
+
+        function initSSE() {
+            const evtSource = new EventSource('/events');
+            evtSource.onmessage = function(e) {
+                try {
+                    const state = JSON.parse(e.data);
+                    updateUI(state);
+                } catch (err) {
+                    console.error('SSE Error:', err);
+                }
+            };
+            evtSource.onerror = function() {
+                document.getElementById('statusBadge').className = 'status-badge offline';
+                document.getElementById('statusText').innerText = 'Ошибка связи с сервером';
+            };
+        }
+
+        function openFloatingWidget() {
+            window.open('/obs.html?theme=dota', 'Dota2GPMWidget', 'width=340,height=220,resizable=yes,scrollbars=no,status=no');
+        }
+
+        function toggleOBSMode() {
+            document.body.classList.toggle('obs-mode');
+            const obsBtn = document.getElementById('obsBtn');
+            if (document.body.classList.contains('obs-mode')) {
+                obsBtn.innerText = "❌ Выйти из OBS";
+            } else {
+                obsBtn.innerText = "📺 OBS Overlay Mode";
+            }
+        }
+
+        let simClock = 0;
+        function simulateAdd(gold, seconds) {
+            simClock += seconds;
+            fetch('/api/simulate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ clockTime: simClock, addGold: gold, recordTarget: 2154 })
+            });
+        }
+
+        function resetTracker() {
+            simClock = 0;
+            fetch('/api/reset', { method: 'POST' });
+        }
+
+        window.onload = initSSE;
+    </script>
+</body>
+</html>
